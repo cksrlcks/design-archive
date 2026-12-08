@@ -3,11 +3,12 @@ import { serve } from "@hono/node-server"
 import { serveStatic } from "@hono/node-server/serve-static"
 
 import { createApp } from "./app.ts"
+import { capturePage } from "./capture.ts"
 import { config } from "./config.ts"
 import { openDb } from "./db.ts"
 
 mkdirSync(config.DATA_DIR, { recursive: true })
-const app = createApp({ db: openDb(`${config.DATA_DIR}/archive.db`), dataDir: config.DATA_DIR })
+const app = createApp({ db: openDb(`${config.DATA_DIR}/archive.db`), dataDir: config.DATA_DIR, capture: capturePage })
 
 if (existsSync(config.WEB_DIST)) {
   const indexHtml = readFileSync(`${config.WEB_DIST}/index.html`, "utf8")

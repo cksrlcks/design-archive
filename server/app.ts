@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { COMPONENT_TYPES } from "../common/component-types.ts"
 
+import { validateCaptureUrl, type CaptureFn } from "./capture.ts"
 import { config } from "./config.ts"
 import {
   removeFile,
@@ -24,7 +25,7 @@ import {
   type ItemStatus,
 } from "./repo.ts"
 
-export type AppDeps = { db: DatabaseSync; dataDir: string }
+export type AppDeps = { db: DatabaseSync; dataDir: string; capture: CaptureFn }
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
 const EXT: Record<string, string> = {
@@ -94,6 +95,34 @@ export function createApp(deps: AppDeps) {
       sourceId
     )
     return c.json({ sourceId, originalUrl: "/" + originalPath }, 201)
+  })
+
+  app.post("/api/captures", async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { url?: unknown } | null
+    const url = typeof body?.url === "string" ? validateCaptureUrl(body.url) : null
+    if (!url) return bad(c, "http 또는 https 주소만 캡처할 수 있어요")
+    let shot: Awaited<ReturnType<CaptureFn>>
+    try {
+      shot = await deps.capture(url)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "캡처 실패"
+      return c.json({ message }, 502)
+    }
+    const sourceId = createSource(db, {
+      kind: "url",
+      url: url.href,
+      pageTitle: shot.pageTitle,
+      originalPath: "",
+    })
+    const originalPath = saveImage(dataDir, sourceId, "original.png", shot.png)
+    db.prepare("UPDATE sources SET original_path = ? WHERE id = ?").run(
+      originalPath,
+      sourceId
+    )
+    return c.json(
+      { sourceId, originalUrl: "/" + originalPath, pageTitle: shot.pageTitle },
+      201
+    )
   })
 
   app.post("/api/sources/:id/items", async (c) => {

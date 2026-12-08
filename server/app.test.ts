@@ -8,7 +8,11 @@ import { openDb } from "./db.ts"
 
 let deps: AppDeps
 beforeEach(() => {
-  deps = { db: openDb(":memory:"), dataDir: mkdtempSync(join(tmpdir(), "da-")) }
+  deps = {
+    db: openDb(":memory:"),
+    dataDir: mkdtempSync(join(tmpdir(), "da-")),
+    capture: async () => ({ png: new Uint8Array([137, 80, 78, 71]), pageTitle: "예시" }),
+  }
 })
 afterEach(() => rmSync(deps.dataDir, { recursive: true, force: true }))
 
@@ -122,4 +126,34 @@ test("/images/../archive.db 요청은 404", async () => {
   writeFileSync(join(deps.dataDir, "archive.db"), "secret")
   const res = await createApp(deps).request("/images/..%2Farchive.db")
   expect(res.status).toBe(404)
+})
+
+const postCapture = (url: string) =>
+  createApp(deps).request("/api/captures", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url }),
+  })
+
+test("캡처 성공 시 kind=url 원본이 생기고 201", async () => {
+  const res = await postCapture("https://example.com")
+  expect(res.status).toBe(201)
+  const body = (await res.json()) as { sourceId: number; originalUrl: string; pageTitle: string }
+  expect(body.pageTitle).toBe("예시")
+  expect(existsSync(join(deps.dataDir, body.originalUrl))).toBe(true)
+  const row = deps.db.prepare("SELECT kind, url FROM sources").get()
+  expect({ ...row }).toEqual({ kind: "url", url: "https://example.com/" })
+})
+
+test("http/https가 아닌 URL은 400", async () => {
+  expect((await postCapture("file:///C:/Windows/win.ini")).status).toBe(400)
+})
+
+test("capture가 throw하면 502이고 sources가 비어 있다", async () => {
+  deps.capture = async () => {
+    throw new Error("net::ERR_NAME_NOT_RESOLVED")
+  }
+  const res = await postCapture("https://nope.invalid")
+  expect(res.status).toBe(502)
+  expect({ ...deps.db.prepare("SELECT count(*) AS n FROM sources").get() }).toEqual({ n: 0 })
 })
