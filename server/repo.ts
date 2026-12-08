@@ -223,11 +223,11 @@ export function deleteItem(
   setSetting(db, "taste_dirty", "1")
   const left = db
     .prepare("SELECT count(*) AS n FROM items WHERE source_id = ?")
-    .get(r.source_id) as Row
+    .get(Number(r.source_id)) as Row
   let orphanOriginalPath: string | null = null
   if (Number(left.n) === 0) {
     orphanOriginalPath = getSource(db, Number(r.source_id))?.originalPath ?? null
-    db.prepare("DELETE FROM sources WHERE id = ?").run(r.source_id)
+    db.prepare("DELETE FROM sources WHERE id = ?").run(Number(r.source_id))
   }
   return { cropPath: String(r.crop_path), orphanOriginalPath }
 }
