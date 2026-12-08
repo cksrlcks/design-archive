@@ -1,13 +1,125 @@
-import { expect, test } from "vitest"
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterEach, beforeEach, expect, test } from "vitest"
 
-import { createApp } from "./app.ts"
+import { createApp, type AppDeps } from "./app.ts"
+import { openDb } from "./db.ts"
 
-function testDeps() {
-  return {}
+let deps: AppDeps
+beforeEach(() => {
+  deps = { db: openDb(":memory:"), dataDir: mkdtempSync(join(tmpdir(), "da-")) }
+})
+afterEach(() => rmSync(deps.dataDir, { recursive: true, force: true }))
+
+const png = (name = "a.png") =>
+  new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], name, { type: "image/png" })
+
+async function uploadSource(app = createApp(deps)) {
+  const form = new FormData()
+  form.append("file", png())
+  const res = await app.request("/api/sources", { method: "POST", body: form })
+  return { res, body: (await res.json()) as { sourceId: number; originalUrl: string } }
+}
+
+async function saveCrops(sourceId: number, count: number, metaCount = count) {
+  const form = new FormData()
+  for (let i = 0; i < count; i++) form.append("crops", png(`c${i}.png`))
+  const meta = Array.from({ length: metaCount }, (_, i) => ({
+    rect: { x: i, y: 0, w: 10, h: 10 },
+    memo: i === 0 ? "버튼이 좋음" : undefined,
+  }))
+  form.append("meta", JSON.stringify(meta))
+  return createApp(deps).request(`/api/sources/${sourceId}/items`, { method: "POST", body: form })
 }
 
 test("GET /api/health 는 ok를 돌려준다", async () => {
-  const res = await createApp(testDeps()).request("/api/health")
+  const res = await createApp(deps).request("/api/health")
   expect(res.status).toBe(200)
   expect(await res.json()).toEqual({ ok: true })
+})
+
+test("이미지 업로드 후 영역 2개를 저장하면 항목 2개가 pending으로 생긴다", async () => {
+  const { res, body } = await uploadSource()
+  expect(res.status).toBe(201)
+  expect(body.originalUrl).toMatch(/^\/images\/\d+\/original\.png$/)
+  const saved = await saveCrops(body.sourceId, 2)
+  expect(saved.status).toBe(201)
+  const { itemIds } = (await saved.json()) as { itemIds: number[] }
+  expect(itemIds).toHaveLength(2)
+  const list = await createApp(deps).request("/api/items")
+  const { items } = (await list.json()) as { items: { status: string; memo: string | null }[] }
+  expect(items.map((i) => i.status)).toEqual(["pending", "pending"])
+  expect(items.some((i) => i.memo === "버튼이 좋음")).toBe(true)
+})
+
+test("이미지가 아닌 파일 업로드는 400", async () => {
+  const form = new FormData()
+  form.append("file", new File(["hi"], "a.txt", { type: "text/plain" }))
+  const res = await createApp(deps).request("/api/sources", { method: "POST", body: form })
+  expect(res.status).toBe(400)
+})
+
+test("crops와 meta 개수가 다르면 400", async () => {
+  const { body } = await uploadSource()
+  expect((await saveCrops(body.sourceId, 2, 1)).status).toBe(400)
+})
+
+test("없는 원본에 항목을 저장하면 404", async () => {
+  expect((await saveCrops(999, 1)).status).toBe(404)
+})
+
+test("PATCH로 componentType을 바꾸면 상세에 반영된다", async () => {
+  const { body } = await uploadSource()
+  const { itemIds } = (await (await saveCrops(body.sourceId, 1)).json()) as { itemIds: number[] }
+  const app = createApp(deps)
+  const res = await app.request(`/api/items/${itemIds[0]}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ componentType: "hero", tags: ["big"] }),
+  })
+  expect(res.status).toBe(200)
+  const detail = (await (await app.request(`/api/items/${itemIds[0]}`)).json()) as {
+    componentType: string
+    tags: string[]
+  }
+  expect(detail).toMatchObject({ componentType: "hero", tags: ["big"] })
+})
+
+test("PATCH에 목록에 없는 componentType이면 400", async () => {
+  const { body } = await uploadSource()
+  const { itemIds } = (await (await saveCrops(body.sourceId, 1)).json()) as { itemIds: number[] }
+  const res = await createApp(deps).request(`/api/items/${itemIds[0]}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ componentType: "banner" }),
+  })
+  expect(res.status).toBe(400)
+})
+
+test("DELETE 후 상세는 404이고 자른 이미지 파일이 지워진다", async () => {
+  const { body } = await uploadSource()
+  const { itemIds } = (await (await saveCrops(body.sourceId, 1)).json()) as { itemIds: number[] }
+  const app = createApp(deps)
+  const detail = (await (await app.request(`/api/items/${itemIds[0]}`)).json()) as {
+    cropUrl: string
+  }
+  const cropFile = join(deps.dataDir, detail.cropUrl)
+  expect(existsSync(cropFile)).toBe(true)
+  expect((await app.request(`/api/items/${itemIds[0]}`, { method: "DELETE" })).status).toBe(204)
+  expect((await app.request(`/api/items/${itemIds[0]}`)).status).toBe(404)
+  expect(existsSync(cropFile)).toBe(false)
+  expect(existsSync(join(deps.dataDir, body.originalUrl))).toBe(false)
+})
+
+test("/images 로 저장된 이미지를 받을 수 있다", async () => {
+  const { body } = await uploadSource()
+  const res = await createApp(deps).request(body.originalUrl)
+  expect(res.status).toBe(200)
+})
+
+test("/images/../archive.db 요청은 404", async () => {
+  writeFileSync(join(deps.dataDir, "archive.db"), "secret")
+  const res = await createApp(deps).request("/images/..%2Farchive.db")
+  expect(res.status).toBe(404)
 })

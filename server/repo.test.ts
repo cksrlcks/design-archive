@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest"
 import type { DatabaseSync } from "node:sqlite"
 
-import type { Analysis } from "@common/analysis-schema.ts"
+import type { Analysis } from "../common/analysis-schema.ts"
 
 import { openDb } from "./db.ts"
 import {

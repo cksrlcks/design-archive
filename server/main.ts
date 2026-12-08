@@ -1,11 +1,13 @@
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { serve } from "@hono/node-server"
 import { serveStatic } from "@hono/node-server/serve-static"
 
 import { createApp } from "./app.ts"
 import { config } from "./config.ts"
+import { openDb } from "./db.ts"
 
-const app = createApp({})
+mkdirSync(config.DATA_DIR, { recursive: true })
+const app = createApp({ db: openDb(`${config.DATA_DIR}/archive.db`), dataDir: config.DATA_DIR })
 
 if (existsSync(config.WEB_DIST)) {
   const indexHtml = readFileSync(`${config.WEB_DIST}/index.html`, "utf8")

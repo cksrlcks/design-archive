@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite"
 
-import type { Analysis } from "@common/analysis-schema.ts"
-import type { ComponentType } from "@common/component-types.ts"
+import type { Analysis } from "../common/analysis-schema.ts"
+import type { ComponentType } from "../common/component-types.ts"
 
 export type ItemStatus = "pending" | "analyzing" | "done" | "failed"
 export type Rect = { x: number; y: number; w: number; h: number }
