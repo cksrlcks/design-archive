@@ -20,6 +20,7 @@ import {
   createSource,
   deleteItem,
   getItem,
+  getSetting,
   getSource,
   listItems,
   setPending,
@@ -212,6 +213,14 @@ export function createApp(deps: AppDeps) {
     if (!id || !getItem(db, id)) return notFound(c)
     if (!setPending(db, id)) return c.json({ message: "이미 분석 중이에요" }, 409)
     return c.json(await deps.analysis.run(), 202)
+  })
+
+  app.get("/api/taste", (c) => {
+    const file = `${dataDir}/taste.md`
+    return c.json({
+      markdown: existsSync(file) ? readFileSync(file, "utf8") : "",
+      updatedAt: getSetting(db, "taste_updated_at"),
+    })
   })
 
   app.get("/images/*", (c) => {

@@ -188,3 +188,14 @@ test("다시 분석하면 항목이 pending이 되고 실행을 시작한다", a
   expect(detail.status).toBe("pending")
   expect(deps.analysis.run).toHaveBeenCalledTimes(1)
 })
+
+test("GET /api/taste 는 파일이 없으면 빈 문자열, 있으면 내용을 준다", async () => {
+  const app = createApp(deps)
+  expect(await (await app.request("/api/taste")).json()).toEqual({ markdown: "", updatedAt: null })
+  writeFileSync(join(deps.dataDir, "taste.md"), "## 전체 취향\n")
+  deps.db.prepare("INSERT INTO settings VALUES ('taste_updated_at', '2026-12-09T00:00:00.000Z')").run()
+  expect(await (await app.request("/api/taste")).json()).toEqual({
+    markdown: "## 전체 취향\n",
+    updatedAt: "2026-12-09T00:00:00.000Z",
+  })
+})

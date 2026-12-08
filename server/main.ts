@@ -4,6 +4,7 @@ import { serveStatic } from "@hono/node-server/serve-static"
 
 import { runClaude } from "./analysis/claude-runner.ts"
 import { createAnalysisRunner } from "./analysis/run-analysis.ts"
+import { rebuildTaste } from "./analysis/taste.ts"
 import { createApp } from "./app.ts"
 import { capturePage } from "./capture.ts"
 import { config } from "./config.ts"
@@ -21,7 +22,7 @@ const analysis = createAnalysisRunner({
   db,
   dataDir,
   runClaude,
-  rebuildTaste: async () => {},
+  rebuildTaste: () => rebuildTaste({ db, dataDir, runClaude }),
   intervalMs: config.INTERVAL_MS,
 })
 analysis.start()
