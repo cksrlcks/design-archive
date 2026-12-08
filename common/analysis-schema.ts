@@ -21,4 +21,7 @@ export const analysisSchema = z.object({
 
 export type Analysis = z.infer<typeof analysisSchema>
 
-export const analysisJsonSchema = z.toJSONSchema(analysisSchema)
+// claude CLI의 --json-schema 는 2020-12 메타 스키마를 모른다
+export const analysisJsonSchema = z.toJSONSchema(analysisSchema, {
+  target: "draft-07",
+})

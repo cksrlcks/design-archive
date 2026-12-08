@@ -2,13 +2,31 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { serve } from "@hono/node-server"
 import { serveStatic } from "@hono/node-server/serve-static"
 
+import { runClaude } from "./analysis/claude-runner.ts"
+import { createAnalysisRunner } from "./analysis/run-analysis.ts"
 import { createApp } from "./app.ts"
 import { capturePage } from "./capture.ts"
 import { config } from "./config.ts"
 import { openDb } from "./db.ts"
+import { resetStuck } from "./repo.ts"
 
 mkdirSync(config.DATA_DIR, { recursive: true })
-const app = createApp({ db: openDb(`${config.DATA_DIR}/archive.db`), dataDir: config.DATA_DIR, capture: capturePage })
+const db = openDb(`${config.DATA_DIR}/archive.db`)
+const dataDir = config.DATA_DIR
+
+// 분석 도중 앱이 꺼졌던 항목을 대기 상태로 되돌린다
+resetStuck(db)
+
+const analysis = createAnalysisRunner({
+  db,
+  dataDir,
+  runClaude,
+  rebuildTaste: async () => {},
+  intervalMs: config.INTERVAL_MS,
+})
+analysis.start()
+
+const app = createApp({ db, dataDir, capture: capturePage, analysis })
 
 if (existsSync(config.WEB_DIST)) {
   const indexHtml = readFileSync(`${config.WEB_DIST}/index.html`, "utf8")

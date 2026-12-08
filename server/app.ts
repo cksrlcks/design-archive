@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { COMPONENT_TYPES } from "../common/component-types.ts"
 
+import type { AnalysisRunner } from "./analysis/run-analysis.ts"
 import { validateCaptureUrl, type CaptureFn } from "./capture.ts"
 import { config } from "./config.ts"
 import {
@@ -21,11 +22,17 @@ import {
   getItem,
   getSource,
   listItems,
+  setPending,
   updateItem,
   type ItemStatus,
 } from "./repo.ts"
 
-export type AppDeps = { db: DatabaseSync; dataDir: string; capture: CaptureFn }
+export type AppDeps = {
+  db: DatabaseSync
+  dataDir: string
+  capture: CaptureFn
+  analysis: AnalysisRunner
+}
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
 const EXT: Record<string, string> = {
@@ -192,6 +199,19 @@ export function createApp(deps: AppDeps) {
       removeSourceDir(dataDir, sourceId)
     }
     return c.body(null, 204)
+  })
+
+  app.get("/api/status", (c) => c.json(deps.analysis.status()))
+
+  app.post("/api/analysis/run", async (c) =>
+    c.json(await deps.analysis.run(), 202)
+  )
+
+  app.post("/api/items/:id/reanalyze", async (c) => {
+    const id = idParam(c)
+    if (!id || !getItem(db, id)) return notFound(c)
+    if (!setPending(db, id)) return c.json({ message: "이미 분석 중이에요" }, 409)
+    return c.json(await deps.analysis.run(), 202)
   })
 
   app.get("/images/*", (c) => {

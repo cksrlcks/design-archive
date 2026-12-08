@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { afterEach, beforeEach, expect, test } from "vitest"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { createApp, type AppDeps } from "./app.ts"
 import { openDb } from "./db.ts"
@@ -12,6 +12,13 @@ beforeEach(() => {
     db: openDb(":memory:"),
     dataDir: mkdtempSync(join(tmpdir(), "da-")),
     capture: async () => ({ png: new Uint8Array([137, 80, 78, 71]), pageTitle: "예시" }),
+    analysis: {
+      run: vi.fn(async () => ({ started: true })),
+      whenIdle: async () => {},
+      status: () => ({ pending: 2, failed: 1, running: false, lastRunAt: null, nextRunAt: null }),
+      start: () => {},
+      stop: () => {},
+    },
   }
 })
 afterEach(() => rmSync(deps.dataDir, { recursive: true, force: true }))
@@ -156,4 +163,28 @@ test("capture가 throw하면 502이고 sources가 비어 있다", async () => {
   const res = await postCapture("https://nope.invalid")
   expect(res.status).toBe(502)
   expect({ ...deps.db.prepare("SELECT count(*) AS n FROM sources").get() }).toEqual({ n: 0 })
+})
+
+test("GET /api/status 는 분석 상태를 돌려준다", async () => {
+  const res = await createApp(deps).request("/api/status")
+  expect(await res.json()).toMatchObject({ pending: 2, failed: 1, running: false })
+})
+
+test("POST /api/analysis/run 은 202와 started를 돌려준다", async () => {
+  const res = await createApp(deps).request("/api/analysis/run", { method: "POST" })
+  expect(res.status).toBe(202)
+  expect(await res.json()).toEqual({ started: true })
+  expect(deps.analysis.run).toHaveBeenCalledTimes(1)
+})
+
+test("다시 분석하면 항목이 pending이 되고 실행을 시작한다", async () => {
+  const { body } = await uploadSource()
+  const { itemIds } = (await (await saveCrops(body.sourceId, 1)).json()) as { itemIds: number[] }
+  deps.db.prepare("UPDATE items SET status = 'failed'").run()
+  const app = createApp(deps)
+  const res = await app.request(`/api/items/${itemIds[0]}/reanalyze`, { method: "POST" })
+  expect(res.status).toBe(202)
+  const detail = (await (await app.request(`/api/items/${itemIds[0]}`)).json()) as { status: string }
+  expect(detail.status).toBe("pending")
+  expect(deps.analysis.run).toHaveBeenCalledTimes(1)
 })

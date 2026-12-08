@@ -44,3 +44,7 @@ test("JSON Schema에 componentType enum 14개가 들어 있다", () => {
 test("모든 컴포넌트 종류에 한국어 라벨이 있다", () => {
   expect(COMPONENT_TYPES.every((t) => COMPONENT_LABELS[t])).toBe(true)
 })
+
+test("JSON Schema는 claude CLI가 받는 draft-07 형식이다", () => {
+  expect(analysisJsonSchema.$schema).toBe("http://json-schema.org/draft-07/schema#")
+})
