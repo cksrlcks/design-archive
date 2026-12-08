@@ -1,0 +1,16 @@
+{
+  "paths": {
+    "components": "web/src/shared/ui",
+    "utils": "web/src/shared/lib",
+    "hooks": "web/src/shared/lib/hooks",
+    "styles": "web/src/app/styles",
+    "lib": "web/src/shared/lib"
+  },
+  "aliases": {
+    "components": "@/shared/ui",
+    "utils": "@/shared/lib",
+    "hooks": "@/shared/lib/hooks",
+    "styles": "@/app/styles",
+    "lib": "@/shared/lib"
+  }
+}
