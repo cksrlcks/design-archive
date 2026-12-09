@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { afterEach, beforeEach, expect, test } from "vitest"
 
 import { openDb } from "../server/db.ts"
-import { createItem, createSource, saveAnalysis } from "../server/repo.ts"
+import { claimPending, createItem, createSource, saveAnalysis } from "../server/repo.ts"
 
 const script = fileURLToPath(new URL("./archive.mjs", import.meta.url))
 let dataDir
@@ -37,6 +37,7 @@ function seed() {
   const card = createItem(db, { sourceId, cropPath: "images/1/card.png", rect, memo: "여백" })
   const button = createItem(db, { sourceId, cropPath: "images/1/button.png", rect })
   createItem(db, { sourceId, cropPath: "images/1/pending.png", rect })
+  claimPending(db)
   saveAnalysis(db, card, analysis("card", "여백 넓은 카드"))
   saveAnalysis(db, button, analysis("button", "알약 버튼"))
   db.close()

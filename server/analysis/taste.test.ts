@@ -8,12 +8,14 @@ import type { Analysis } from "../../common/analysis-schema.ts"
 import type { ComponentType } from "../../common/component-types.ts"
 import { openDb } from "../db.ts"
 import {
+  claimPending,
   createItem,
   createSource,
   deleteItem,
   getSetting,
   saveAnalysis,
   setSetting,
+  updateItem,
 } from "../repo.ts"
 import type { RunClaude } from "./claude-runner.ts"
 import { rebuildTaste } from "./taste.ts"
@@ -41,6 +43,7 @@ function addDone(componentType: ComponentType, summary: string) {
     tags: ["t"],
     buildHints: "b",
   }
+  claimPending(db)
   saveAnalysis(db, id, a)
   return id
 }
@@ -91,4 +94,32 @@ test("완료 항목이 없으면 claude를 부르지 않고 안내 한 줄을 �
   await rebuildTaste({ db, dataDir, runClaude })
   expect(runClaude).not.toHaveBeenCalled()
   expect(tasteFile()).toContain("아직 분석된 항목이 없어요")
+})
+
+test("claude가 실패하면 taste_dirty가 1로 남아 다음에 다시 시도한다", async () => {
+  addDone("card", "카드")
+  setSetting(db, "taste_dirty", "1")
+  const runClaude = vi.fn<RunClaude>(async () => {
+    throw new Error("한도 초과")
+  })
+  await expect(rebuildTaste({ db, dataDir, runClaude })).rejects.toThrow("한도 초과")
+  expect(getSetting(db, "taste_dirty")).toBe("1")
+})
+
+test("재생성 중에 항목이 바뀌면 taste_dirty가 1로 남는다", async () => {
+  const id = addDone("card", "카드")
+  const runClaude = vi.fn<RunClaude>(async () => {
+    updateItem(db, id, { memo: "도중에 고침" })
+    return { text: "## 전체 취향" }
+  })
+  await rebuildTaste({ db, dataDir, runClaude })
+  expect(getSetting(db, "taste_dirty")).toBe("1")
+})
+
+test("사용자가 고친 태그가 프롬프트에 들어간다", async () => {
+  const id = addDone("card", "카드")
+  updateItem(db, id, { tags: ["내가붙인태그"] })
+  const runClaude = fakeClaude()
+  await rebuildTaste({ db, dataDir, runClaude })
+  expect(runClaude.mock.calls[0]?.[0].prompt).toContain("내가붙인태그")
 })

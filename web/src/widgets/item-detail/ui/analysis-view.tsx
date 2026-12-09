@@ -4,6 +4,8 @@ import { cx } from "@/shared/lib/cx"
 
 type Props = {
   analysis: Analysis
+  /** 사용자가 고친 태그 (분석 원본 태그 대신 보여준다) */
+  tags: string[]
   className?: string
 }
 
@@ -15,7 +17,7 @@ const SECTIONS: { key: keyof Analysis; label: string }[] = [
   { key: "buildHints", label: "구현 힌트" },
 ]
 
-export function AnalysisView({ analysis, className }: Props) {
+export function AnalysisView({ analysis, tags, className }: Props) {
   return (
     <div className={cx("flex flex-col gap-6", className)}>
       <p className="font-serif text-title-3-regular text-text-primary">{analysis.summary}</p>
@@ -55,7 +57,7 @@ export function AnalysisView({ analysis, className }: Props) {
       <section className="flex flex-col gap-1">
         <h3 className="text-caption-1-semibold text-text-tertiary">분위기 · 태그</h3>
         <p className="text-body-regular text-text-secondary">
-          {[...analysis.mood, ...analysis.tags].map((t) => `#${t}`).join("  ")}
+          {[...analysis.mood, ...tags].map((t) => `#${t}`).join("  ")}
         </p>
       </section>
     </div>

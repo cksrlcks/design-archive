@@ -80,9 +80,28 @@ const idParam = (c: Context) => {
   return Number.isInteger(id) && id > 0 ? id : null
 }
 
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"])
+const isLocal = (url: string) => {
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
 export function createApp(deps: AppDeps) {
   const { db, dataDir } = deps
   const app = new Hono()
+
+  // 이 기기 전용 앱: 다른 사이트(CSRF)나 DNS rebinding 으로 들어온 요청은 막는다
+  app.use("*", async (c, next) => {
+    const host = c.req.header("host") ?? new URL(c.req.url).host
+    const origin = c.req.header("origin")
+    const mutating = !["GET", "HEAD", "OPTIONS"].includes(c.req.method)
+    if (!isLocal(`http://${host}`) || (mutating && origin && !isLocal(origin)))
+      return c.json({ message: "이 기기에서 연 화면에서만 쓸 수 있어요" }, 403)
+    await next()
+  })
 
   app.get("/api/health", (c) => c.json({ ok: true }))
 

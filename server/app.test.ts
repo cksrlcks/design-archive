@@ -199,3 +199,25 @@ test("GET /api/taste 는 파일이 없으면 빈 문자열, 있으면 내용을 
     updatedAt: "2026-12-09T00:00:00.000Z",
   })
 })
+
+test("다른 사이트에서 온 변경 요청은 403", async () => {
+  const res = await createApp(deps).request("/api/analysis/run", {
+    method: "POST",
+    headers: { origin: "https://evil.example" },
+  })
+  expect(res.status).toBe(403)
+  expect(deps.analysis.run).not.toHaveBeenCalled()
+})
+
+test("낯선 Host(DNS rebinding)로 온 요청은 403", async () => {
+  const res = await createApp(deps).request("http://evil.example:4100/api/items")
+  expect(res.status).toBe(403)
+})
+
+test("개발 서버(localhost:5173)에서 온 변경 요청은 통과한다", async () => {
+  const res = await createApp(deps).request("http://127.0.0.1:4100/api/analysis/run", {
+    method: "POST",
+    headers: { origin: "http://localhost:5173" },
+  })
+  expect(res.status).toBe(202)
+})

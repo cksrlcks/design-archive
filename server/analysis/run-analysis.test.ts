@@ -6,6 +6,7 @@ import { openDb } from "../db.ts"
 import {
   createItem,
   createSource,
+  listItems,
   deleteItem,
   getItem,
   setSetting,
@@ -127,4 +128,19 @@ test("rebuildTaste가 실패해도 잠금을 푼다", async () => {
 test("status는 대기·실패 개수를 센다", () => {
   const runner = make(async () => ({ structured: analysis, text: "" }))
   expect(runner.status()).toMatchObject({ pending: 1, failed: 0, running: false })
+})
+
+test("실행 중에 새로 대기한 항목도 같은 실행에서 분석한다", async () => {
+  let added = false
+  const runner = make(async () => {
+    if (!added) {
+      added = true
+      const sourceId = createSource(db, { kind: "upload", originalPath: "images/2/original.png" })
+      createItem(db, { sourceId, cropPath: "images/2/b.png", rect: { x: 0, y: 0, w: 10, h: 10 } })
+    }
+    return { structured: analysis, text: "" }
+  })
+  await runner.run()
+  await runner.whenIdle()
+  expect(listItems(db, {}).map((i) => i.status)).toEqual(["done", "done"])
 })

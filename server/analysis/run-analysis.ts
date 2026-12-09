@@ -50,8 +50,9 @@ export function createAnalysisRunner(d: {
   let nextRunAt: string | null = null
 
   async function work() {
-    let succeeded = 0
-    for (const item of claimPending(d.db)) {
+    // 실행 중에 들어온 항목(새 저장 · 다시 분석)까지 대기열이 빌 때까지 돈다
+    for (let batch = claimPending(d.db); batch.length; batch = claimPending(d.db))
+    for (const item of batch) {
       try {
         const out = await d.runClaude({
           prompt: buildItemPrompt({
@@ -72,14 +73,14 @@ export function createAnalysisRunner(d: {
           )
           continue
         }
-        // 분석 중 삭제된 항목이면 false — 결과를 버린다
-        if (saveAnalysis(d.db, item.id, parsed.data)) succeeded++
+        // 분석 중 삭제된 항목이면 false — 결과를 버린다 (성공하면 taste_dirty 가 켜진다)
+        saveAnalysis(d.db, item.id, parsed.data)
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err)
         markFailed(d.db, item.id, `분석을 실행하지 못했어요: ${message}`)
       }
     }
-    if (succeeded > 0 || getSetting(d.db, "taste_dirty") === "1") {
+    if (getSetting(d.db, "taste_dirty") === "1") {
       try {
         await d.rebuildTaste()
       } catch (err) {

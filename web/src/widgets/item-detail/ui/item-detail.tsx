@@ -46,7 +46,7 @@ export function ItemDetail({ itemId, onDeleted }: Props) {
           <img src={item.cropUrl} alt="저장한 디자인 조각" className="max-h-[70vh] max-w-full object-contain" />
         </div>
         {item.analysis ? (
-          <AnalysisView analysis={item.analysis} />
+          <AnalysisView analysis={item.analysis} tags={item.tags} />
         ) : item.status === "failed" ? (
           <p role="alert" className="text-body-regular whitespace-pre-wrap text-text-error-primary">
             {item.error ?? "분석하지 못했어요"}

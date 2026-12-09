@@ -31,7 +31,8 @@ const FORMAT = `출력 형식:
 
 function itemLine(i: DoneItem) {
   const { buildHints: _, componentType: __, ...a } = i.analysis
-  return JSON.stringify({ id: i.id, type: COMPONENT_LABELS[i.componentType], memo: i.memo, ...a })
+  // 태그는 사용자가 고친 값(tags 컬럼)을 쓴다
+  return JSON.stringify({ id: i.id, type: COMPONENT_LABELS[i.componentType], memo: i.memo, ...a, tags: i.tags })
 }
 
 function fullPrompt(items: DoneItem[]) {
@@ -73,6 +74,17 @@ export async function rebuildTaste(d: {
   runClaude: RunClaude
   chunkThreshold?: number
 }): Promise<void> {
+  // 먼저 내린다: 재생성 도중 바뀐 것은 다시 1이 되어 다음 실행에서 반영된다
+  setSetting(d.db, "taste_dirty", "0")
+  try {
+    await build(d)
+  } catch (err) {
+    setSetting(d.db, "taste_dirty", "1")
+    throw err
+  }
+}
+
+async function build(d: { db: DatabaseSync; dataDir: string; runClaude: RunClaude; chunkThreshold?: number }) {
   const items = listDoneForTaste(d.db)
   const ask = async (prompt: string) =>
     (await d.runClaude({ prompt, addDir: d.dataDir, timeoutMs: TIMEOUT_MS })).text.trim()
@@ -92,5 +104,4 @@ export async function rebuildTaste(d: {
 
   writeFileSync(join(d.dataDir, "taste.md"), markdown.endsWith("\n") ? markdown : markdown + "\n")
   setSetting(d.db, "taste_updated_at", new Date().toISOString())
-  setSetting(d.db, "taste_dirty", "0")
 }

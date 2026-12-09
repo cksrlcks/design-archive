@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite"
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS sources (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   kind TEXT NOT NULL,
   url TEXT,
   page_title TEXT,
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS sources (
   created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS items (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
   crop_path TEXT NOT NULL,
   crop_x INTEGER NOT NULL,

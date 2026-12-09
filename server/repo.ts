@@ -258,7 +258,7 @@ export function saveAnalysis(
   const res = db
     .prepare(
       `UPDATE items SET status = 'done', component_type = ?, summary = ?, tags = ?, colors = ?,
-       analysis = ?, error = NULL, analyzed_at = ? WHERE id = ?`
+       analysis = ?, error = NULL, analyzed_at = ? WHERE id = ? AND status = 'analyzing'`
     )
     .run(
       a.componentType,
@@ -269,11 +269,13 @@ export function saveAnalysis(
       now(),
       id
     )
-  return res.changes > 0
+  if (res.changes === 0) return false
+  setSetting(db, "taste_dirty", "1")
+  return true
 }
 
 export function markFailed(db: DatabaseSync, id: number, error: string): void {
-  db.prepare("UPDATE items SET status = 'failed', error = ? WHERE id = ?").run(
+  db.prepare("UPDATE items SET status = 'failed', error = ? WHERE id = ? AND status = 'analyzing'").run(
     error,
     id
   )
@@ -314,18 +316,20 @@ export function listDoneForTaste(db: DatabaseSync): {
   id: number
   componentType: ComponentType
   memo: string | null
+  tags: string[]
   analysis: Analysis
 }[] {
   return (
     db
       .prepare(
-        "SELECT id, component_type, memo, analysis FROM items WHERE status = 'done' ORDER BY id"
+        "SELECT id, component_type, memo, tags, analysis FROM items WHERE status = 'done' ORDER BY id"
       )
       .all() as Row[]
   ).map((r) => ({
     id: Number(r.id),
     componentType: r.component_type as ComponentType,
     memo: (r.memo as string | null) ?? null,
+    tags: splitWords(r.tags),
     analysis: JSON.parse(String(r.analysis)) as Analysis,
   }))
 }
