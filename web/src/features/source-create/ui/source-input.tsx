@@ -63,7 +63,7 @@ export function SourceInput({ onCreated, className }: Props) {
           "flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed px-6 py-10 text-center transition-colors",
           dragging
             ? "border-accent-500 bg-accent-50"
-            : "border-border-button-default bg-background-primary-default"
+            : "border-separator-border-strong bg-background-primary-default"
         )}
       >
         {upload.isPending ? (
