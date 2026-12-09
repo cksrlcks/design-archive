@@ -26,16 +26,18 @@ http://127.0.0.1:4100 — 이 기기에서만 열린다. 개발할 때는 `npm r
 
 데이터는 `data/`(`DESIGN_ARCHIVE_DATA` 로 바꿀 수 있음). 지우면 처음부터.
 
-### 상시 실행 (Windows)
+### 데스크톱 앱 (Windows, Tauri)
 
 ```powershell
-npm run build; .scriptswindowsinstall.ps1
+npm run build; npm run app:build
 ```
 
-- 로그인하면 서버가 창 없이 켜진다(시작프로그램 바로가기). 로그는 `data/server.log`.
-- 시작 메뉴 · 바탕화면의 **Design Archive** 를 누르면 Chrome 앱 창으로 열린다.
-- 코드를 바꾸면 `npm run build` 후 서버를 다시 켠다(로그아웃 · 재로그인, 또는 4100 포트의 node 를 끄고 `scriptswindowsstart-hidden.vbs` 실행).
-- 지우기: `.scriptswindowsinstall.ps1 -Uninstall`
+`src-tauri/target/release/bundle/nsis/Design Archive_0.1.0_x64-setup.exe` 를 더블클릭해 설치한다(Rust · MSVC 필요).
+
+- 앱을 켜면 서버(`node server/main.ts`)를 창 없이 띄우고 자기 창에 화면을 연다. 로그는 `data/server.log`.
+- 창을 닫으면 트레이로 숨고 서버 · 30분 분석은 계속 돈다. 트레이 아이콘 우클릭 → **종료** 로만 끝난다.
+- 로그인하면 트레이로 조용히 켜진다(첫 실행 때 자동 등록).
+- 저장소 경로를 빌드 때 박아 두므로, 폴더를 옮기면 다시 빌드한다. 화면 · 서버 코드를 바꾸면 `npm run build` 후 앱을 종료했다 다시 켜면 된다(앱은 다시 빌드할 필요 없음).
 
 ## 다른 프로젝트에서 쓰기
 
