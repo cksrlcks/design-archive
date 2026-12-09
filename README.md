@@ -26,6 +26,17 @@ http://127.0.0.1:4100 — 이 기기에서만 열린다. 개발할 때는 `npm r
 
 데이터는 `data/`(`DESIGN_ARCHIVE_DATA` 로 바꿀 수 있음). 지우면 처음부터.
 
+### 상시 실행 (Windows)
+
+```powershell
+npm run build; .scriptswindowsinstall.ps1
+```
+
+- 로그인하면 서버가 창 없이 켜진다(시작프로그램 바로가기). 로그는 `data/server.log`.
+- 시작 메뉴 · 바탕화면의 **Design Archive** 를 누르면 Chrome 앱 창으로 열린다.
+- 코드를 바꾸면 `npm run build` 후 서버를 다시 켠다(로그아웃 · 재로그인, 또는 4100 포트의 node 를 끄고 `scriptswindowsstart-hidden.vbs` 실행).
+- 지우기: `.scriptswindowsinstall.ps1 -Uninstall`
+
 ## 다른 프로젝트에서 쓰기
 
 전역 스킬: `~/dotfiles/claude/skills/design-archive/SKILL.md` (`~/.claude/skills/design-archive` 로 연결). 새 화면을 만들라고 하거나 "내 취향으로"라고 하면 켜진다. 스킬은 아래 CLI 로만 읽는다.
