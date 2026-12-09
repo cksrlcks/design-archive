@@ -1,0 +1,37 @@
+# Design Archive
+
+웹서핑하다 마음에 든 화면(스크린샷 · URL)에서 **좋은 부분만** 골라 모으고, 로컬 Claude Code 가 주기적으로 분석해 취향 프로필(`data/taste.md`)을 만든다. 다른 프로젝트에서 새 UI 를 만들 때 전역 스킬 `design-archive` 가 이 프로필과 레퍼런스를 읽어 반영한다.
+
+## 준비
+
+- Node 26 이상
+- `claude` CLI 로그인 (분석에 `claude -p` 를 씀)
+
+```powershell
+npm install
+npx playwright install chromium
+```
+
+## 실행
+
+```powershell
+npm run build; npm start
+```
+
+http://127.0.0.1:4100 — 이 기기에서만 열린다. 개발할 때는 `npm run dev` (Vite 5173 + 서버 4100).
+
+- **수집**: 스크린샷 붙여넣기(Ctrl+V) · 끌어다 놓기 · 파일 선택, 또는 URL 캡처 → 드래그로 영역 고르기 → 영역별 메모 → 저장
+- **분석**: 30분마다 자동(`ANALYSIS_INTERVAL_MIN`), 헤더의 [지금 분석]으로 바로
+- **둘러보기 / 상세 / 내 취향**: 종류 · 상태 · 검색어 · 색으로 거르기, 종류 · 태그 · 메모 수정, 다시 분석, 삭제
+
+데이터는 `data/`(`DESIGN_ARCHIVE_DATA` 로 바꿀 수 있음). 지우면 처음부터.
+
+## 다른 프로젝트에서 쓰기
+
+전역 스킬: `~/dotfiles/claude/skills/design-archive/SKILL.md` (`~/.claude/skills/design-archive` 로 연결). 새 화면을 만들라고 하거나 "내 취향으로"라고 하면 켜진다. 스킬은 아래 CLI 로만 읽는다.
+
+```powershell
+node scripts/archive.mjs taste
+node scripts/archive.mjs search --component card --q 여백 --limit 5
+node scripts/archive.mjs get 12
+```
