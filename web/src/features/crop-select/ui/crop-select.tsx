@@ -47,7 +47,7 @@ export function CropSelect({ source, onSaved, onCancel, className }: Props) {
 
   return (
     <div className={cx("grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]", className)}>
-      <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-secondary-default">
+      <div className="overflow-hidden rounded-xl border border-separator-border bg-background-secondary-default">
         <CropCanvas
           src={source.originalUrl}
           imgRef={imgRef}

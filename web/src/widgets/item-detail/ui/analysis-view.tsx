@@ -20,7 +20,7 @@ const SECTIONS: { key: keyof Analysis; label: string }[] = [
 export function AnalysisView({ analysis, tags, className }: Props) {
   return (
     <div className={cx("flex flex-col gap-6", className)}>
-      <p className="font-serif text-title-3-regular text-text-primary">{analysis.summary}</p>
+      <p className="font-serif text-headline-regular leading-7 text-text-primary">{analysis.summary}</p>
       <section className="flex flex-col gap-2">
         <h3 className="text-caption-1-semibold text-text-tertiary">색</h3>
         <ul className="flex flex-wrap gap-2">

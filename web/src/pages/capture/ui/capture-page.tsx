@@ -11,10 +11,8 @@ export function CapturePage() {
 
   if (source)
     return (
-      <div className="flex flex-col gap-6">
-        <h1 className="font-serif text-title-1-regular text-text-primary">
-          마음에 드는 부분을 골라 주세요
-        </h1>
+      <div className="flex flex-col gap-5">
+        <h2 className="text-headline-regular text-text-primary">마음에 드는 부분을 드래그해서 골라 주세요</h2>
         <CropSelect
           key={source.sourceId}
           source={source}
@@ -28,24 +26,20 @@ export function CapturePage() {
     )
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-8 pt-[8vh] lg:pt-[14vh]">
-      <h1 className="text-center font-serif text-title-1-regular text-balance text-text-primary sm:text-display-4-regular">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 pt-[10vh] lg:pt-[18vh]">
+      <h2 className="text-center font-serif text-title-1-regular text-balance text-text-primary">
         오늘은 어떤 화면이 마음에 들었나요?
-      </h1>
+      </h2>
       <SourceInput onCreated={setSource} />
-      <p className="text-center text-body-regular text-text-tertiary">
-        {savedOnce ? (
-          <>
-            저장했어요.{" "}
-            <Link to={routes.archive} className="text-accent-600 underline underline-offset-4">
-              둘러보기
-            </Link>
-            에서 모아 둔 것을 볼 수 있어요.
-          </>
-        ) : (
-          "고른 부분은 30분마다, 또는 [지금 분석]을 누르면 Claude가 분석해 취향으로 정리해요."
-        )}
-      </p>
+      {savedOnce && (
+        <p className="text-center text-body-regular text-text-secondary">
+          저장했어요.{" "}
+          <Link to={routes.archive} className="text-text-primary underline underline-offset-4">
+            둘러보기
+          </Link>
+          에서 볼 수 있어요. 다음 분석 때 Claude가 정리해요.
+        </p>
+      )}
     </div>
   )
 }

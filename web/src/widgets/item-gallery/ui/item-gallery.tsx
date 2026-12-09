@@ -18,7 +18,7 @@ export function ItemGallery() {
       {isPending ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="aspect-[4/3] rounded-3xl" />
+            <Skeleton key={i} className="aspect-[4/3] rounded-xl" />
           ))}
         </div>
       ) : isError ? (

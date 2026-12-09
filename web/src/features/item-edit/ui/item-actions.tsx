@@ -49,11 +49,12 @@ export function ItemActions({ itemId, status, onDeleted, className }: Props) {
         다시 분석
       </Button>
       <Button
-        variant="danger"
+        variant="secondary"
         size="small"
         leadingIcon={RiDeleteBinLine}
         disabled={remove.isPending}
         onClick={onDelete}
+        className="text-text-error-primary"
       >
         삭제
       </Button>

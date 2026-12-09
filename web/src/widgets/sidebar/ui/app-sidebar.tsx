@@ -1,71 +1,80 @@
-import { useEffect, useRef } from "react"
 import { RiAddLine, RiLayoutGridLine, RiQuillPenLine } from "@remixicon/react"
-import { useQueryClient } from "@tanstack/react-query"
 import { NavLink } from "react-router"
 
-import { useAnalysisStatus } from "@/entities/analysis"
-import { itemKeys } from "@/entities/item"
-import { tasteKeys } from "@/entities/taste"
-import { RunAnalysisButton } from "@/features/analysis-run"
+import { useItems } from "@/entities/item"
 import { routes } from "@/shared/config/routes"
 import { cx } from "@/shared/lib/cx"
+import { ScrollFade, useScrollFade } from "@/shared/ui/foundations/scroll-fade/scroll-fade"
 
 const NAV = [
-  { to: routes.archive, label: "둘러보기", icon: RiLayoutGridLine },
-  { to: routes.taste, label: "내 취향", icon: RiQuillPenLine },
+  { to: routes.capture, label: "새 수집", icon: RiAddLine, end: true },
+  { to: routes.archive, label: "둘러보기", icon: RiLayoutGridLine, end: false },
+  { to: routes.taste, label: "내 취향", icon: RiQuillPenLine, end: false },
 ]
 
-const linkClass = (isActive: boolean) =>
+const RECENT_LIMIT = 30
+
+const rowClass = (isActive: boolean) =>
   cx(
-    "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-body-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-    isActive
-      ? "bg-background-tertiary-default text-text-primary"
-      : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
+    "flex items-center gap-3 rounded-lg px-2.5 py-1.5 text-body-regular text-text-primary transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+    isActive ? "bg-background-tertiary-default" : "hover:bg-background-secondary-hover"
   )
 
-export function AppSidebar() {
-  const { data: status } = useAnalysisStatus()
-  const queryClient = useQueryClient()
-  const wasRunning = useRef(false)
-  const running = status?.running ?? false
+type Props = { className?: string }
 
-  // 분석이 끝나면 목록과 취향 프로필을 새로 받는다
-  useEffect(() => {
-    if (wasRunning.current && !running) {
-      void queryClient.invalidateQueries({ queryKey: itemKeys.all })
-      void queryClient.invalidateQueries({ queryKey: tasteKeys.all })
-    }
-    wasRunning.current = running
-  }, [running, queryClient])
+/** Claude 데스크톱 앱 사이드바: 메뉴 · 최근 수집(세션 목록 자리) · 아래 앱 이름 줄 */
+export function AppSidebar({ className }: Props) {
+  const { data: items } = useItems({})
+  const fade = useScrollFade()
 
   return (
-    <aside className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-separator-border bg-background-secondary-default px-4 py-3 lg:fixed lg:inset-y-0 lg:start-0 lg:w-64 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:border-e lg:border-b-0 lg:px-3 lg:py-5">
-      <span className="font-serif text-title-3-regular text-text-primary lg:px-2.5">
-        Design Archive
-      </span>
-      <div className="ms-auto flex items-center gap-3 lg:order-last lg:ms-0 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-2">
-        {status && (
-          <p className="text-caption-1-medium text-text-tertiary lg:px-2.5">
-            대기 {status.pending}개
-            {status.failed > 0 && `, 실패 ${status.failed}개`}
-          </p>
-        )}
-        <RunAnalysisButton running={running} className="lg:w-full" />
-      </div>
-      <nav aria-label="주 메뉴" className="flex w-full gap-1 lg:flex-col">
-        <NavLink to={routes.capture} end className={({ isActive }) => linkClass(isActive)}>
-          <span className="flex size-6 items-center justify-center rounded-full bg-accent-500 text-text-white">
-            <RiAddLine aria-hidden className="size-4" />
-          </span>
-          새 수집
-        </NavLink>
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className={({ isActive }) => linkClass(isActive)}>
-            <Icon aria-hidden className="size-5 text-foreground-icon-secondary" />
+    <aside
+      className={cx(
+        "flex-col border-e border-separator-border bg-background-secondary-default",
+        className
+      )}
+    >
+      <nav aria-label="주 메뉴" className="flex flex-col gap-0.5 px-2 pt-3 pb-4">
+        {NAV.map(({ to, label, icon: Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => rowClass(isActive)}>
+            <Icon aria-hidden className="size-[18px] text-foreground-icon-primary" />
             {label}
           </NavLink>
         ))}
       </nav>
+
+      <div className="relative min-h-0 flex-1">
+        <ScrollFade progress={fade.progress} surfaceClassName="from-background-secondary-default" />
+        <div onScroll={fade.onScroll} className="h-full overflow-y-auto px-2 pb-3">
+          <p className="px-2.5 pt-2 pb-1.5 text-caption-1-regular text-text-secondary">최근 수집</p>
+          {items?.length ? (
+            <ul className="flex flex-col gap-0.5">
+              {items.slice(0, RECENT_LIMIT).map((item) => (
+                <li key={item.id}>
+                  <NavLink to={routes.item(item.id)} className={({ isActive }) => rowClass(isActive)}>
+                    <span className="truncate">
+                      {item.summary ?? item.memo ?? `분석 대기 중 #${item.id}`}
+                    </span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-2.5 py-1.5 text-body-regular text-text-tertiary">아직 없어요</p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2.5 border-t border-separator-border px-4 py-3">
+        <span
+          aria-hidden
+          className="flex size-6 items-center justify-center rounded-full bg-accent-500 text-caption-1-semibold text-text-white"
+        >
+          D
+        </span>
+        <span className="text-body-regular text-text-primary">Design Archive</span>
+        <span className="text-caption-1-regular text-text-tertiary">· 이 기기</span>
+      </div>
     </aside>
   )
 }

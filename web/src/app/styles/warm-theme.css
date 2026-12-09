@@ -1,23 +1,25 @@
 /*
- * Claude 앱 같은 따뜻한 테마. BoardUI 시맨틱 토큰은 neutral-* · accent-* 원시값을
- * 참조하므로, 원시값만 바꿔 전체를 다시 칠한다. (globals.css 다음에 import)
+ * Claude 데스크톱 앱 테마. BoardUI 시맨틱 토큰은 neutral-* · accent-* 원시값을
+ * 참조하므로 원시값만 바꿔 전체를 다시 칠한다. (globals.css 다음에 import)
+ * - 본문은 흰색, 사이드바만 옅은 회색, 경계는 얇은 선
+ * - 버튼은 무채색(진한 먹색). 점토색은 스피너 · 아바타처럼 작은 곳에만
  */
 @theme {
-  /* 따뜻한 회색 (종이 · 모래 · 먹) */
-  --color-neutral-50: #faf9f5;
-  --color-neutral-100: #f4f2ea;
-  --color-neutral-200: #e8e5da;
-  --color-neutral-300: #d4d0c3;
-  --color-neutral-400: #a6a398;
-  --color-neutral-500: #73726c;
-  --color-neutral-600: #5c5b56;
-  --color-neutral-700: #3d3c38;
-  --color-neutral-800: #2b2a27;
-  --color-neutral-900: #201f1d;
-  --color-neutral-925: #1a1917;
+  /* 아주 약하게 따뜻한 회색 */
+  --color-neutral-50: #fafaf9;
+  --color-neutral-100: #f6f6f4;
+  --color-neutral-200: #ecebe7;
+  --color-neutral-300: #dbdad5;
+  --color-neutral-400: #a3a29c;
+  --color-neutral-500: #6f6e69;
+  --color-neutral-600: #57564f;
+  --color-neutral-700: #3f3e3a;
+  --color-neutral-800: #2c2b28;
+  --color-neutral-900: #1f1e1d;
+  --color-neutral-925: #1a1918;
   --color-neutral-950: #141413;
 
-  /* 점토색 포인트 */
+  /* 점토색 (Claude 로딩 점 · 아바타) */
   --color-accent-50: #fbf2ed;
   --color-accent-100: #f6e0d5;
   --color-accent-200: #edc1ac;
@@ -30,16 +32,24 @@
   --color-accent-900: #55281a;
   --color-accent-950: #31160e;
 
-  /* Claude 가 쓴 글 · 제목용 세리프. Noto Serif KR (라틴 숫자도 가지런한 lining 숫자) */
-  --font-serif: "Noto Serif KR Variable", Georgia, serif;
+  /* Claude 가 쓴 글: 라틴은 세리프(숫자가 가지런한 Cambria 먼저), 한글은 시스템 고딕 */
+  --font-serif: "Tiempos Text", Cambria, Georgia, var(--font-inter), "Malgun Gothic", sans-serif;
 }
 
 :root {
-  --color-background-full: var(--color-neutral-50);
-  /* 버튼은 그라데이션 없이 평평하게 */
-  --gradient-button-primary-default: linear-gradient(var(--color-accent-500), var(--color-accent-500));
-  --gradient-button-primary-hover: linear-gradient(var(--color-accent-600), var(--color-accent-600));
-  --gradient-button-primary-active: linear-gradient(var(--color-accent-700), var(--color-accent-700));
+  --color-background-full: var(--color-white);
+  /* 버튼은 그라데이션 없이 평평한 먹색 */
+  --gradient-button-primary-default: linear-gradient(var(--color-neutral-900), var(--color-neutral-900));
+  --gradient-button-primary-hover: linear-gradient(var(--color-neutral-700), var(--color-neutral-700));
+  --gradient-button-primary-active: linear-gradient(var(--color-neutral-950), var(--color-neutral-950));
+  --color-border-focus-ring: var(--color-neutral-400);
+  /* ghost 버튼(입력창의 + 등)도 앱처럼 무채색: 평소엔 투명, 호버 때 옅은 회색 */
+  --color-button-ghost-background: transparent;
+  --color-button-ghost-hover: var(--color-neutral-100);
+  --color-button-ghost-active: var(--color-neutral-200);
+  --color-button-ghost-disabled: transparent;
+  --color-button-ghost-foreground: var(--color-neutral-700);
+  --color-button-ghost-disabled-foreground: var(--color-neutral-300);
 }
 
 /* 한글은 어절 단위로 줄바꿈, 긴 색 코드 · 주소는 칸 안에서 끊는다 */

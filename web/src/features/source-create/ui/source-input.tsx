@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { RiImageAddLine } from "@remixicon/react"
+import { RiAddLine } from "@remixicon/react"
 
 import { cx } from "@/shared/lib/cx"
 import { Button } from "@/shared/ui/base/buttons/button"
@@ -16,7 +16,7 @@ type Props = {
   className?: string
 }
 
-/** Claude 입력창처럼 생긴 수집 상자: 위는 이미지 놓는 곳, 아래는 URL 캡처 */
+/** Claude 입력창 모양의 수집 상자: [+ 파일] [주소] [캡처], 스크린샷은 붙여넣기 · 끌어다 놓기 */
 export function SourceInput({ onCreated, className }: Props) {
   const upload = useUploadSource()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -48,59 +48,62 @@ export function SourceInput({ onCreated, className }: Props) {
   })
 
   return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        void send(e.dataTransfer.files)
-      }}
-      className={cx(
-        "overflow-hidden rounded-3xl border bg-background-primary-default shadow-sm transition-colors",
-        dragging ? "border-accent-400 ring-4 ring-accent-100" : "border-border-button-default",
-        className
-      )}
-    >
-      <div className="flex min-h-48 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-        {upload.isPending ? (
-          <>
-            <Spinner size="lg" aria-label="올리는 중" />
-            <p className="text-body-medium text-text-secondary">올리는 중이에요…</p>
-          </>
-        ) : (
-          <>
-            <RiImageAddLine aria-hidden className="size-7 text-foreground-icon-tertiary" />
-            <p className="text-body-medium text-text-primary">
-              스크린샷을 붙여넣거나(Ctrl+V) 여기에 끌어다 놓으세요
-            </p>
-            <Button variant="secondary" size="small" onClick={() => fileInput.current?.click()}>
-              파일 선택
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => {
-                void send(e.target.files)
-                e.target.value = ""
-              }}
-            />
-          </>
+    <div className={cx("flex flex-col gap-2.5", className)}>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          void send(e.dataTransfer.files)
+        }}
+        className={cx(
+          "rounded-xl border bg-background-primary-default p-2 shadow-xs transition-colors focus-within:border-border-button-hover",
+          dragging ? "border-dashed border-border-button-active bg-background-secondary-default" : "border-border-button-default"
         )}
+      >
+        <div className="flex items-start gap-1">
+          {upload.isPending ? (
+            <span className="flex size-8 items-center justify-center">
+              <Spinner size="sm" aria-label="올리는 중" />
+            </span>
+          ) : (
+            <Button
+              variant="ghost"
+              size="small"
+              iconOnly
+              leadingIcon={RiAddLine}
+              aria-label="이미지 파일 선택"
+              onClick={() => fileInput.current?.click()}
+            />
+          )}
+          <UrlCaptureForm onCreated={onCreated} className="flex-1" />
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            void send(e.target.files)
+            e.target.value = ""
+          }}
+        />
       </div>
-      <UrlCaptureForm
-        onCreated={onCreated}
-        className="border-t border-separator-border bg-background-secondary-default/60 p-3"
-      />
+      <p className="px-1 text-caption-1-regular text-text-tertiary">
+        {dragging
+          ? "여기에 놓으면 올라가요"
+          : upload.isPending
+            ? "올리는 중이에요…"
+            : "Ctrl+V로 스크린샷 붙여넣기, 또는 이 상자에 끌어다 놓기 (png, jpg, webp)"}
+      </p>
     </div>
   )
 }

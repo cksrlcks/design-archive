@@ -14,6 +14,7 @@ export function RunAnalysisButton({ running, className }: Props) {
   const busy = running || run.isPending
   return (
     <Button
+      variant="secondary"
       size="small"
       leadingIcon={RiSparkling2Line}
       disabled={busy}

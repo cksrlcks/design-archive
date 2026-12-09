@@ -9,10 +9,9 @@ const formatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeSt
 export function TastePage() {
   const { data, isPending, isError, error, refetch } = useTaste()
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div>
-        <h1 className="font-serif text-title-1-regular text-text-primary">내 취향</h1>
-        <p className="text-body-regular text-text-secondary">
+        <p className="text-caption-1-regular text-text-tertiary">
           모은 디자인을 분석해서 Claude가 정리한 취향 프로필이에요. 다른 작업에서 이 내용을 참고해요.
           {data?.updatedAt && ` 마지막 정리: ${formatter.format(new Date(data.updatedAt))}`}
         </p>
@@ -27,8 +26,9 @@ export function TastePage() {
           </Button>
         </div>
       ) : data.markdown.trim() ? (
-        <article className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 sm:p-10">
-          <Markdown className="font-serif text-headline-regular leading-8">{data.markdown}</Markdown>
+        // Claude 답변처럼: 상자 없이 세리프 본문
+        <article>
+          <Markdown className="font-serif text-headline-regular leading-7">{data.markdown}</Markdown>
         </article>
       ) : (
         <p className="text-body-regular text-text-secondary">분석이 끝나면 여기에 취향이 정리돼요.</p>

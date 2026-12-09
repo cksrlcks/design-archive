@@ -18,7 +18,7 @@ export function ItemCard({ item, className }: Props) {
     <Link
       to={routes.item(item.id)}
       className={cx(
-        "group flex flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default transition-colors outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+        "group flex flex-col overflow-hidden rounded-xl border border-separator-border bg-background-primary-default transition-colors outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring",
         className
       )}
     >

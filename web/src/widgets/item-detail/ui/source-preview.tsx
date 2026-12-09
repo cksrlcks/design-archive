@@ -15,7 +15,7 @@ const pct = (v: number, total: number) => `${(v / total) * 100}%`
 export function SourcePreview({ originalUrl, rect, className }: Props) {
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
   return (
-    <div className={cx("relative overflow-hidden rounded-2xl border border-border-button-default", className)}>
+    <div className={cx("relative overflow-hidden rounded-lg border border-separator-border", className)}>
       <img
         src={originalUrl}
         alt="원본 전체 화면"
