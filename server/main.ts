@@ -30,12 +30,12 @@ analysis.start()
 const app = createApp({ db, dataDir, capture: capturePage, analysis })
 
 if (existsSync(config.WEB_DIST)) {
-  const indexHtml = readFileSync(`${config.WEB_DIST}/index.html`, "utf8")
   app.use("/*", serveStatic({ root: config.WEB_DIST }))
   app.get("*", (c) => {
     const path = c.req.path
     if (path.startsWith("/api") || path.startsWith("/images")) return c.notFound()
-    return c.html(indexHtml)
+    // 매번 읽는다: 서버를 띄운 채 다시 빌드해도 새 파일 이름을 가리키게
+    return c.html(readFileSync(`${config.WEB_DIST}/index.html`, "utf8"))
   })
 }
 

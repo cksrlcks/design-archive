@@ -16,6 +16,7 @@ type Props = {
   className?: string
 }
 
+/** Claude 입력창처럼 생긴 수집 상자: 위는 이미지 놓는 곳, 아래는 URL 캡처 */
 export function SourceInput({ onCreated, className }: Props) {
   const upload = useUploadSource()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -47,25 +48,26 @@ export function SourceInput({ onCreated, className }: Props) {
   })
 
   return (
-    <div className={cx("flex flex-col gap-6", className)}>
-      <div
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          void send(e.dataTransfer.files)
-        }}
-        className={cx(
-          "flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed px-6 py-10 text-center transition-colors",
-          dragging
-            ? "border-accent-500 bg-accent-50"
-            : "border-separator-border-strong bg-background-primary-default"
-        )}
-      >
+    <div
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragging(false)
+        void send(e.dataTransfer.files)
+      }}
+      className={cx(
+        "overflow-hidden rounded-3xl border bg-background-primary-default shadow-sm transition-colors",
+        dragging ? "border-accent-400 ring-4 ring-accent-100" : "border-border-button-default",
+        className
+      )}
+    >
+      <div className="flex min-h-48 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
         {upload.isPending ? (
           <>
             <Spinner size="lg" aria-label="올리는 중" />
@@ -73,21 +75,11 @@ export function SourceInput({ onCreated, className }: Props) {
           </>
         ) : (
           <>
-            <RiImageAddLine
-              aria-hidden
-              className="size-8 text-foreground-icon-tertiary"
-            />
-            <p className="text-headline-medium text-text-primary">
-              스크린샷을 붙여넣거나 끌어다 놓으세요
+            <RiImageAddLine aria-hidden className="size-7 text-foreground-icon-tertiary" />
+            <p className="text-body-medium text-text-primary">
+              스크린샷을 붙여넣거나(Ctrl+V) 여기에 끌어다 놓으세요
             </p>
-            <p className="text-body-regular text-text-tertiary">
-              Ctrl+V로 바로 붙여넣을 수 있어요 · png, jpg, webp
-            </p>
-            <Button
-              variant="secondary"
-              size="small"
-              onClick={() => fileInput.current?.click()}
-            >
+            <Button variant="secondary" size="small" onClick={() => fileInput.current?.click()}>
               파일 선택
             </Button>
             <input
@@ -105,7 +97,10 @@ export function SourceInput({ onCreated, className }: Props) {
           </>
         )}
       </div>
-      <UrlCaptureForm onCreated={onCreated} />
+      <UrlCaptureForm
+        onCreated={onCreated}
+        className="border-t border-separator-border bg-background-secondary-default/60 p-3"
+      />
     </div>
   )
 }

@@ -40,8 +40,8 @@ export function UrlCaptureForm({ onCreated, className }: Props) {
           name="url"
           render={({ field, fieldState }) => (
             <Input
-              label="페이지 주소"
-              placeholder="https://"
+              aria-label="페이지 주소"
+              placeholder="또는 https:// 주소로 찍기"
               type="url"
               inputDir="ltr"
               leadingIcon={RiLink}
@@ -62,7 +62,6 @@ export function UrlCaptureForm({ onCreated, className }: Props) {
           variant="secondary"
           leadingIcon={RiCameraLine}
           disabled={capture.isPending}
-          className="mt-6"
         >
           캡처
         </Button>

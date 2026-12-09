@@ -36,7 +36,7 @@ export function ItemDetail({ itemId, onDeleted }: Props) {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-title-1-semibold text-text-primary">
+          <h1 className="font-serif text-title-1-regular text-text-primary">
             {item.componentType ? COMPONENT_LABELS[item.componentType] : "미분류"}
           </h1>
           <ItemStatusBadge status={item.status} />

@@ -37,7 +37,7 @@ export function ItemFilterBar({ className }: Props) {
       />
       <Select
         aria-label="컴포넌트 종류"
-        className="w-full sm:w-44"
+        className="min-w-0 flex-1 sm:w-44 sm:flex-none"
         selectedKey={filters.component ?? ALL}
         onSelectionChange={(k) =>
           void setFilters({
@@ -54,7 +54,7 @@ export function ItemFilterBar({ className }: Props) {
       </Select>
       <Select
         aria-label="상태"
-        className="w-full sm:w-32"
+        className="min-w-0 flex-1 sm:w-32 sm:flex-none"
         selectedKey={filters.status ?? ALL}
         onSelectionChange={(k) =>
           void setFilters({ status: k === ALL ? null : (k as ItemStatus) })

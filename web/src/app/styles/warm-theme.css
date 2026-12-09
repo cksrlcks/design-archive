@@ -1,0 +1,49 @@
+/*
+ * Claude 앱 같은 따뜻한 테마. BoardUI 시맨틱 토큰은 neutral-* · accent-* 원시값을
+ * 참조하므로, 원시값만 바꿔 전체를 다시 칠한다. (globals.css 다음에 import)
+ */
+@theme {
+  /* 따뜻한 회색 (종이 · 모래 · 먹) */
+  --color-neutral-50: #faf9f5;
+  --color-neutral-100: #f4f2ea;
+  --color-neutral-200: #e8e5da;
+  --color-neutral-300: #d4d0c3;
+  --color-neutral-400: #a6a398;
+  --color-neutral-500: #73726c;
+  --color-neutral-600: #5c5b56;
+  --color-neutral-700: #3d3c38;
+  --color-neutral-800: #2b2a27;
+  --color-neutral-900: #201f1d;
+  --color-neutral-925: #1a1917;
+  --color-neutral-950: #141413;
+
+  /* 점토색 포인트 */
+  --color-accent-50: #fbf2ed;
+  --color-accent-100: #f6e0d5;
+  --color-accent-200: #edc1ac;
+  --color-accent-300: #e29d80;
+  --color-accent-400: #d97757;
+  --color-accent-500: #c96442;
+  --color-accent-600: #ad5233;
+  --color-accent-700: #8c4229;
+  --color-accent-800: #6e3421;
+  --color-accent-900: #55281a;
+  --color-accent-950: #31160e;
+
+  /* Claude 가 쓴 글 · 제목용 세리프. Noto Serif KR (라틴 숫자도 가지런한 lining 숫자) */
+  --font-serif: "Noto Serif KR Variable", Georgia, serif;
+}
+
+:root {
+  --color-background-full: var(--color-neutral-50);
+  /* 버튼은 그라데이션 없이 평평하게 */
+  --gradient-button-primary-default: linear-gradient(var(--color-accent-500), var(--color-accent-500));
+  --gradient-button-primary-hover: linear-gradient(var(--color-accent-600), var(--color-accent-600));
+  --gradient-button-primary-active: linear-gradient(var(--color-accent-700), var(--color-accent-700));
+}
+
+/* 한글은 어절 단위로 줄바꿈, 긴 색 코드 · 주소는 칸 안에서 끊는다 */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

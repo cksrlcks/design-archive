@@ -1,6 +1,9 @@
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-serif-kr";
 @import "./styles/globals.css";
+@import "./styles/warm-theme.css";
 
 :root {
   --font-inter: "Inter Variable";
+  --font-mono-source: "Cascadia Code", Consolas;
 }
