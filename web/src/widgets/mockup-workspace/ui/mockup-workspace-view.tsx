@@ -1,5 +1,7 @@
 import { RiErrorWarningLine } from "@remixicon/react"
 
+import { buildFixRequest } from "@common/design-check"
+
 import { MockupStatusBadge, mockupVersionUrl, type MockupDetail } from "@/entities/mockup"
 import { MockupDeleteButton, MockupEditForm, useAddMockupTurn } from "@/features/mockup-edit"
 import { routes } from "@/shared/config/routes"
@@ -129,6 +131,9 @@ export function MockupWorkspaceView({ mockup, variant, initialVersion, onDeleted
             retry.mutate({ request: turn.request, target: turn.target, baseVersion: turn.baseVersion })
           }
           retryDisabled={generating || retry.isPending}
+          onFix={(turn) =>
+            retry.mutate({ request: buildFixRequest(turn.issues ?? []), target: null, baseVersion: turn.version ?? version })
+          }
           className="min-h-48 flex-1"
         />
         <div className="flex flex-col gap-1.5 p-3 pt-0">

@@ -7,6 +7,7 @@ import { createApp } from "../app.ts"
 import { openDb } from "../db.ts"
 import type { MockupDetail } from "./mockup-repo.ts"
 import { createMockupEvents } from "./mockup-events.ts"
+import type { DesignIssue } from "./design-check.ts"
 import { createMockupRunner } from "./mockup-runner.ts"
 
 let dataDir: string
@@ -14,11 +15,14 @@ let answers: string[]
 let prompts: string[]
 let app: ReturnType<typeof createApp>
 let events: ReturnType<typeof createMockupEvents>
+/** 가짜 디자인 점검기가 차례로 돌려줄 결과 (Error 면 점검 실패, 비면 문제 없음) */
+let checks: (DesignIssue[] | Error)[]
 
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), "da-mk-"))
   answers = []
   prompts = []
+  checks = []
   const db = openDb(":memory:")
   events = createMockupEvents()
   const runClaude = async ({ prompt }: { prompt: string }) => {
@@ -42,7 +46,18 @@ beforeEach(() => {
       start() {},
       stop() {},
     },
-    mockups: createMockupRunner({ db, dataDir, runClaude, events }),
+    mockups: createMockupRunner({
+      db,
+      dataDir,
+      runClaude,
+      events,
+      checkDesign: async () => {
+        const next = checks.shift() ?? []
+        if (next instanceof Error) throw next
+        return next
+      },
+      covaRules: () => "COVA 규칙 본문",
+    }),
     mockupEvents: events,
   })
 })
@@ -72,7 +87,9 @@ test("요청으로 v1 을 만들고, 영역을 골라 고치면 v2 가 생긴다
   await settled(id)
   expect(prompts[0]).toContain("카페 랜딩 만들어줘")
   expect(prompts[0]).toMatch(/mockups\/\d+\/spec\.md/)
+  expect(prompts[0]).toContain("COVA 규칙 본문")
   const v1 = await get(id)
+  expect(v1.turns[0]!.issues).toEqual([])
   expect(v1).toMatchObject({
     status: "done",
     version: 1,
@@ -93,6 +110,8 @@ test("요청으로 v1 을 만들고, 영역을 골라 고치면 v2 가 생긴다
   await settled(id)
   expect(prompts[1]).toContain("body > h1")
   expect(prompts[1]).toContain("<h1>첫 화면</h1>")
+  // 고칠 때는 요청한 곳만 고치게: COVA 전체 규칙은 넣지 않는다
+  expect(prompts[1]).not.toContain("COVA 규칙 본문")
   expect((await get(id)).version).toBe(2)
 
   const page = await app.request(`/api/mockups/${id}/versions/2?pick=1`)
@@ -102,6 +121,61 @@ test("요청으로 v1 을 만들고, 영역을 골라 고치면 v2 가 생긴다
   const html = await page.text()
   expect(html).toContain("고친 화면")
   expect(html).toContain("da-picked")
+})
+
+const issue = (where: string): DesignIssue => ({
+  code: "text-center",
+  width: 1440,
+  message: "글자가 세로 정중앙이 아니에요",
+  where,
+})
+const versionHtml = async (id: number, v: number) =>
+  (await app.request(`/api/mockups/${id}/versions/${v}`)).text()
+
+test("점검에서 문제를 찾으면 한 번 자동으로 고치고, 줄어든 결과를 남긴다", async () => {
+  checks = [[issue("a.btn"), issue("span.badge")], [issue("span.badge")]]
+  answers.push(doc("<p>처음</p>"), doc("<p>자동으로 고침</p>"))
+  const { id } = (await (await create("예약 화면")).json()) as { id: number }
+  await settled(id)
+
+  expect(prompts[1]).toContain("디자인 점검에서 찾은 문제를 고쳐 주세요")
+  expect(prompts[1]).toContain("a.btn")
+  expect(prompts[1]).toContain("<p>처음</p>")
+  const m = await get(id)
+  expect(m.version).toBe(1) // 자동 재수정은 새 버전을 만들지 않는다
+  expect(m.turns[0]).toMatchObject({ autoFixed: 1, issues: [issue("span.badge")] })
+  expect(await versionHtml(id, 1)).toContain("자동으로 고침")
+})
+
+test("자동 재수정이 문제를 줄이지 못하거나 실패하면 처음 HTML 을 쓴다", async () => {
+  checks = [[issue("a.btn")], [issue("a.btn")]]
+  answers.push(doc("<p>처음</p>"), doc("<p>나아지지 않음</p>"))
+  const { id } = (await (await create("예약 화면")).json()) as { id: number }
+  await settled(id)
+  expect((await get(id)).turns[0]).toMatchObject({ autoFixed: 0, issues: [issue("a.btn")] })
+  expect(await versionHtml(id, 1)).toContain("처음")
+
+  checks = [[issue("p")]]
+  answers.push(doc("<p>v2</p>"), "HTML 이 아닌 답")
+  await app.request(`/api/mockups/${id}/turns`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ request: "글 바꿔 주세요", baseVersion: 1 }),
+  })
+  await settled(id)
+  expect((await get(id)).status).toBe("done")
+  expect(await versionHtml(id, 2)).toContain("v2")
+})
+
+test("점검기가 실패해도 시안은 만들어지고 점검 결과만 비어 있다", async () => {
+  checks = [new Error("chromium 없음")]
+  answers.push(doc("<p>v1</p>"))
+  const { id } = (await (await create("목록 화면")).json()) as { id: number }
+  await settled(id)
+  const m = await get(id)
+  expect(m).toMatchObject({ status: "done", version: 1 })
+  expect(m.turns[0]!.issues).toBeNull()
+  expect(prompts).toHaveLength(1) // 점검 결과가 없으면 자동 재수정도 없다
 })
 
 test("HTML 이 아닌 답이 오면 실패로 남고 이전 버전은 그대로다", async () => {

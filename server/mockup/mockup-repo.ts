@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite"
 
 import type { ComponentType } from "../../common/component-types.ts"
+import type { DesignIssue } from "./design-check.ts"
 
 export type MockupStatus = "generating" | "done" | "failed"
 
@@ -15,6 +16,13 @@ export type MockupTurn = {
   /** 이 요청으로 만든 버전. 진행 중이거나 실패면 null */
   version: number | null
   error: string | null
+  /**
+   * 디자인 점검 결과. 만드는 중이면 자동으로 고치고 있는 문제, 끝나면 남은 문제.
+   * 점검 전이거나 점검이 실패하면 null
+   */
+  issues: DesignIssue[] | null
+  /** 자동 재수정으로 고친 문제 수 */
+  autoFixed: number
   createdAt: string
 }
 
@@ -55,6 +63,8 @@ function toTurn(r: Row): MockupTurn {
     baseVersion: Number(r.base_version),
     version: r.version === null ? null : Number(r.version),
     error: (r.error as string | null) ?? null,
+    issues: r.issues ? (JSON.parse(String(r.issues)) as DesignIssue[]) : null,
+    autoFixed: Number(r.auto_fixed ?? 0),
     createdAt: String(r.created_at),
   }
 }
@@ -145,15 +155,28 @@ export function finishTurn(
   db: DatabaseSync,
   mockupId: number,
   turnId: number,
-  version: number
+  version: number,
+  issues: DesignIssue[] | null = null,
+  autoFixed = 0
 ): void {
-  db.prepare("UPDATE mockup_turns SET version = ? WHERE id = ?").run(
-    version,
-    turnId
-  )
+  db.prepare(
+    "UPDATE mockup_turns SET version = ?, issues = ?, auto_fixed = ? WHERE id = ?"
+  ).run(version, issues && JSON.stringify(issues), autoFixed, turnId)
   db.prepare(
     "UPDATE mockups SET status = 'done', version = ?, updated_at = ? WHERE id = ?"
   ).run(version, now(), mockupId)
+}
+
+/** 만드는 중에 점검 결과를 남긴다 (자동 재수정 중인 문제를 화면에 보이려고) */
+export function setTurnIssues(
+  db: DatabaseSync,
+  turnId: number,
+  issues: DesignIssue[]
+): void {
+  db.prepare("UPDATE mockup_turns SET issues = ? WHERE id = ?").run(
+    JSON.stringify(issues),
+    turnId
+  )
 }
 
 export function failTurn(

@@ -4,6 +4,7 @@ import type { MockupTurn } from "@/entities/mockup"
 import { cx } from "@/shared/lib/cx"
 import { Button } from "@/shared/ui/base/buttons/button"
 import { Spinner } from "@/shared/ui/base/spinner/spinner"
+import { MockupDesignCheck } from "./mockup-design-check"
 
 type Props = {
   turn: MockupTurn
@@ -14,6 +15,9 @@ type Props = {
   onView: (version: number) => void
   onRetry: (turn: MockupTurn) => void
   retryDisabled: boolean
+  /** 디자인 점검 결과대로 고쳐 달라고 요청 */
+  onFix: (turn: MockupTurn) => void
+  fixDisabled: boolean
   className?: string
 }
 
@@ -26,6 +30,8 @@ export function MockupTurnItem({
   onView,
   onRetry,
   retryDisabled,
+  onFix,
+  fixDisabled,
   className,
 }: Props) {
   const first = turn.baseVersion === 0
@@ -51,22 +57,33 @@ export function MockupTurnItem({
       </div>
 
       {turn.version !== null ? (
-        <div className="flex items-center gap-2">
-          <p className="text-body-regular text-text-primary">
-            {first ? "" : "고친 "}v{turn.version} 시안을 만들었어요.
-          </p>
-          {viewing ? (
-            <span className="text-caption-1-regular text-text-tertiary">
-              보는 중
-            </span>
-          ) : (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => onView(turn.version!)}
-            >
-              보기
-            </Button>
+        <div className="flex flex-col items-start gap-2">
+          <div className="flex items-center gap-2">
+            <p className="text-body-regular text-text-primary">
+              {first ? "" : "고친 "}v{turn.version} 시안을 만들었어요.
+            </p>
+            {viewing ? (
+              <span className="text-caption-1-regular text-text-tertiary">
+                보는 중
+              </span>
+            ) : (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => onView(turn.version!)}
+              >
+                보기
+              </Button>
+            )}
+          </div>
+          {turn.issues && (
+            <MockupDesignCheck
+              issues={turn.issues}
+              autoFixed={turn.autoFixed ?? 0}
+              onFix={() => onFix(turn)}
+              fixDisabled={fixDisabled}
+              className="self-stretch"
+            />
           )}
         </div>
       ) : turn.error ? (
@@ -90,9 +107,11 @@ export function MockupTurnItem({
       ) : running ? (
         <p className="text-body-regular text-text-secondary flex items-center gap-2">
           <Spinner size="sm" aria-hidden />
-          {first
-            ? "취향을 읽고 시안을 만드는 중이에요. 보통 2~5분 걸려요"
-            : "고치는 중이에요…"}
+          {turn.issues?.length
+            ? `디자인 점검에서 ${turn.issues.length}개를 찾아 자동으로 고치는 중이에요`
+            : first
+              ? "취향을 읽고 시안을 만드는 중이에요. 보통 2~5분 걸려요"
+              : "고치는 중이에요…"}
         </p>
       ) : null}
     </li>

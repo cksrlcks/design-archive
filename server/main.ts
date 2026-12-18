@@ -11,6 +11,7 @@ import { config } from "./config.ts"
 import { openDb } from "./db.ts"
 import { createMockupEvents } from "./mockup/mockup-events.ts"
 import { resetStuckMockups } from "./mockup/mockup-repo.ts"
+import { checkDesign } from "./mockup/design-check.ts"
 import { createMockupRunner } from "./mockup/mockup-runner.ts"
 import { resetStuck } from "./repo.ts"
 
@@ -32,7 +33,13 @@ const analysis = createAnalysisRunner({
 analysis.start()
 
 const mockupEvents = createMockupEvents()
-const mockups = createMockupRunner({ db, dataDir, runClaude, events: mockupEvents })
+const mockups = createMockupRunner({
+  db,
+  dataDir,
+  runClaude,
+  events: mockupEvents,
+  checkDesign,
+})
 const app = createApp({ db, dataDir, capture: capturePage, analysis, mockups, mockupEvents })
 
 if (existsSync(config.WEB_DIST)) {

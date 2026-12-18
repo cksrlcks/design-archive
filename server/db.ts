@@ -56,5 +56,17 @@ export function openDb(path: string): DatabaseSync {
   const db = new DatabaseSync(path)
   db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")
   db.exec(SCHEMA)
+  // 컬럼 추가는 이미 만든 DB 에도 들어가야 한다
+  const turnCols = new Set(
+    (
+      db.prepare("PRAGMA table_info(mockup_turns)").all() as { name: string }[]
+    ).map((c) => c.name)
+  )
+  for (const [name, type] of [
+    ["issues", "TEXT"],
+    ["auto_fixed", "INTEGER NOT NULL DEFAULT 0"],
+  ] as const)
+    if (!turnCols.has(name))
+      db.exec(`ALTER TABLE mockup_turns ADD COLUMN ${name} ${type}`)
   return db
 }

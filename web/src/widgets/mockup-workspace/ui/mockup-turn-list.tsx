@@ -14,6 +14,7 @@ type Props = {
   onView: (version: number) => void
   onRetry: (turn: MockupTurn) => void
   retryDisabled: boolean
+  onFix: (turn: MockupTurn) => void
   className?: string
 }
 
@@ -23,6 +24,7 @@ export function MockupTurnList({
   onView,
   onRetry,
   retryDisabled,
+  onFix,
   className,
 }: Props) {
   const fade = useScrollFade()
@@ -57,6 +59,8 @@ export function MockupTurnList({
               onView={onView}
               onRetry={onRetry}
               retryDisabled={retryDisabled || turn !== last}
+              onFix={onFix}
+              fixDisabled={retryDisabled || turn.version !== mockup.version}
             />
           ))}
         </ol>

@@ -6,6 +6,7 @@ export { CLIENT_ID } from "./lib/client-id"
 export { mockupVersionUrl } from "./lib/mockup-version-url"
 export type {
   AddMockupTurnInput,
+  DesignIssue,
   MockupDetail,
   MockupSelection,
   MockupStatus,
