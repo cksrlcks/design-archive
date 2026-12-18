@@ -7,6 +7,13 @@ import { RootLayout } from "./layouts/root-layout"
 
 export const routeConfig: RouteObject[] = [
   {
+    path: routes.mockupWindowPattern,
+    errorElement: <RootErrorBoundary />,
+    lazy: async () => ({
+      Component: (await import("@/pages/mockup-window")).MockupWindowRoute,
+    }),
+  },
+  {
     element: <RootLayout />,
     errorElement: <RootErrorBoundary />,
     children: [
@@ -32,6 +39,18 @@ export const routeConfig: RouteObject[] = [
         path: routes.taste,
         lazy: async () => ({
           Component: (await import("@/pages/taste")).TastePage,
+        }),
+      },
+      {
+        path: routes.mockups,
+        lazy: async () => ({
+          Component: (await import("@/pages/mockups")).MockupsPage,
+        }),
+      },
+      {
+        path: routes.mockupPattern,
+        lazy: async () => ({
+          Component: (await import("@/pages/mockup")).MockupRoute,
         }),
       },
       {

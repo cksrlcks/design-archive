@@ -9,6 +9,9 @@ import { createApp } from "./app.ts"
 import { capturePage } from "./capture.ts"
 import { config } from "./config.ts"
 import { openDb } from "./db.ts"
+import { createMockupEvents } from "./mockup/mockup-events.ts"
+import { resetStuckMockups } from "./mockup/mockup-repo.ts"
+import { createMockupRunner } from "./mockup/mockup-runner.ts"
 import { resetStuck } from "./repo.ts"
 
 mkdirSync(config.DATA_DIR, { recursive: true })
@@ -17,6 +20,7 @@ const dataDir = config.DATA_DIR
 
 // 분석 도중 앱이 꺼졌던 항목을 대기 상태로 되돌린다
 resetStuck(db)
+resetStuckMockups(db)
 
 const analysis = createAnalysisRunner({
   db,
@@ -27,7 +31,9 @@ const analysis = createAnalysisRunner({
 })
 analysis.start()
 
-const app = createApp({ db, dataDir, capture: capturePage, analysis })
+const mockupEvents = createMockupEvents()
+const mockups = createMockupRunner({ db, dataDir, runClaude, events: mockupEvents })
+const app = createApp({ db, dataDir, capture: capturePage, analysis, mockups, mockupEvents })
 
 if (existsSync(config.WEB_DIST)) {
   app.use("/*", serveStatic({ root: config.WEB_DIST }))

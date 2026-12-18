@@ -30,6 +30,26 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE INDEX IF NOT EXISTS items_status ON items(status);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS mockups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 0,
+  spec_name TEXT,
+  spec_path TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mockup_turns (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mockup_id INTEGER NOT NULL REFERENCES mockups(id) ON DELETE CASCADE,
+  request TEXT NOT NULL,
+  target TEXT,
+  base_version INTEGER NOT NULL,
+  version INTEGER,
+  error TEXT,
+  created_at TEXT NOT NULL
+);
 `
 
 export function openDb(path: string): DatabaseSync {

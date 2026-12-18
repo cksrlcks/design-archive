@@ -1,4 +1,4 @@
-import { RiAddLine, RiLayoutGridLine, RiQuillPenLine } from "@remixicon/react"
+import { RiAddLine, RiLayoutGridLine, RiQuillPenLine, RiSparkling2Line } from "@remixicon/react"
 import { NavLink } from "react-router"
 
 import { useItems } from "@/entities/item"
@@ -10,6 +10,7 @@ const NAV = [
   { to: routes.capture, label: "새 수집", icon: RiAddLine, end: true },
   { to: routes.archive, label: "둘러보기", icon: RiLayoutGridLine, end: false },
   { to: routes.taste, label: "내 취향", icon: RiQuillPenLine, end: false },
+  { to: routes.mockups, label: "시안 만들기", icon: RiSparkling2Line, end: false },
 ]
 
 const RECENT_LIMIT = 30

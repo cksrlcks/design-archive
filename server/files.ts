@@ -25,6 +25,21 @@ export function removeSourceDir(dataDir: string, sourceId: number): void {
   })
 }
 
+/** 시안 파일 상대경로: `mockups/<id>/<name>` */
+export const mockupPath = (mockupId: number, name: string) => `mockups/${mockupId}/${name}`
+export const versionFile = (v: number) => `v${v}.html`
+
+export function removeMockupDir(dataDir: string, mockupId: number): void {
+  rmSync(join(dataDir, "mockups", String(mockupId)), { recursive: true, force: true })
+}
+
+/** dataDir 기준 상대경로에 파일을 쓴다 (폴더는 만든다) */
+export function writeDataFile(dataDir: string, relPath: string, data: Uint8Array | string): void {
+  const full = join(dataDir, relPath)
+  mkdirSync(join(full, ".."), { recursive: true })
+  writeFileSync(full, data)
+}
+
 /** `images/` 밖으로 나가는 경로면 null */
 export function resolveImagePath(dataDir: string, urlPath: string): string | null {
   const imagesDir = resolve(dataDir, "images")

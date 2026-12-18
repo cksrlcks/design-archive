@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { RiAddLine, RiLayoutGridLine, RiQuillPenLine } from "@remixicon/react"
+import { RiAddLine, RiLayoutGridLine, RiQuillPenLine, RiSparkling2Line } from "@remixicon/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { matchPath, NavLink, useLocation } from "react-router"
 
@@ -14,11 +14,15 @@ const MOBILE_NAV = [
   { to: routes.capture, label: "수집", icon: RiAddLine, end: true },
   { to: routes.archive, label: "둘러보기", icon: RiLayoutGridLine, end: false },
   { to: routes.taste, label: "내 취향", icon: RiQuillPenLine, end: false },
+  { to: routes.mockups, label: "시안", icon: RiSparkling2Line, end: false },
 ]
 
 function titleOf(pathname: string) {
   const item = matchPath(routes.itemPattern, pathname)
   if (item) return `디자인 #${item.params.itemId}`
+  const mockup = matchPath(routes.mockupPattern, pathname)
+  if (mockup) return `시안 #${mockup.params.mockupId}`
+  if (pathname === routes.mockups) return "시안 만들기"
   if (pathname === routes.archive) return "둘러보기"
   if (pathname === routes.taste) return "내 취향"
   if (pathname === routes.capture) return "새 수집"

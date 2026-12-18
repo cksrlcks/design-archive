@@ -9,6 +9,9 @@ import { COMPONENT_TYPES } from "../common/component-types.ts"
 import type { AnalysisRunner } from "./analysis/run-analysis.ts"
 import { validateCaptureUrl, type CaptureFn } from "./capture.ts"
 import { config } from "./config.ts"
+import type { MockupEvents } from "./mockup/mockup-events.ts"
+import type { MockupRunner } from "./mockup/mockup-runner.ts"
+import { registerMockupRoutes } from "./mockup/mockup-routes.ts"
 import {
   removeFile,
   removeSourceDir,
@@ -33,6 +36,8 @@ export type AppDeps = {
   dataDir: string
   capture: CaptureFn
   analysis: AnalysisRunner
+  mockups: MockupRunner
+  mockupEvents: MockupEvents
 }
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
@@ -241,6 +246,8 @@ export function createApp(deps: AppDeps) {
       updatedAt: getSetting(db, "taste_updated_at"),
     })
   })
+
+  registerMockupRoutes(app, deps)
 
   app.get("/images/*", (c) => {
     const full = resolveImagePath(dataDir, c.req.path.slice("/images/".length))

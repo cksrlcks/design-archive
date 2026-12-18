@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { createApp, type AppDeps } from "./app.ts"
 import { openDb } from "./db.ts"
+import { createMockupEvents } from "./mockup/mockup-events.ts"
 
 let deps: AppDeps
 beforeEach(() => {
@@ -19,6 +20,8 @@ beforeEach(() => {
       start: () => {},
       stop: () => {},
     },
+    mockups: { start: vi.fn() },
+    mockupEvents: createMockupEvents(),
   }
 })
 afterEach(() => rmSync(deps.dataDir, { recursive: true, force: true }))
